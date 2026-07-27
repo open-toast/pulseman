@@ -1,5 +1,8 @@
 # Changelog
 
+## [Unreleased]
+- Decode nested protobuf `Any` payloads inline when displaying received protokt messages.
+
 ## [1.5.2] - 2025-05-02
 - Created new Gradle download UI and Gradle scripting support.
 - Updated JAR UI to have a mass delete button.

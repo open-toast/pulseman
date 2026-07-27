@@ -38,19 +38,37 @@ data class KTMessageHandler(
 
     override fun deserialize(bytes: ByteArray): Any {
         return try {
-            cls.declaredClasses
-                .first { it.name.contains(DESERIALIZER_CLASS) }
-                .let {
-                    val deserializer = getJarLoader().loadClass(it.name).kotlin.objectInstance as KtDeserializer<*>
-                    deserializer.deserialize(bytes)
-                }
+            deserializeAs(cls, bytes)
         } catch (ex: Throwable) {
             "$EXCEPTION:$ex"
         }
     }
 
+    /**
+     * Deserializes [bytes] using the protokt [KtDeserializer] declared on [target]. Shared by
+     * [deserialize] and by the nested payload decoder, which resolves the target class by name.
+     */
+    private fun deserializeAs(target: Class<*>, bytes: ByteArray): Any {
+        return target.declaredClasses
+            .first { it.name.contains(DESERIALIZER_CLASS) }
+            .let {
+                val deserializer = getJarLoader().loadClass(it.name).kotlin.objectInstance as KtDeserializer<*>
+                deserializer.deserialize(bytes)
+            }
+    }
+
+    /**
+     * Decodes an embedded protobuf payload by resolving its class name against the protokt jar
+     * loader and deserializing the bytes. Returns null (falling back to the raw payload) when the
+     * class is not available or does not decode as a protokt message.
+     */
+    private fun decodeNestedPayload(payload: NestedPayload): Any? =
+        runCatching { deserializeAs(getJarLoader().loadClass(payload.className), payload.bytes) }.getOrNull()
+
     override fun prettyPrint(cls: Any): String =
-        DefaultMapper.mapper.writerWithDefaultPrettyPrinter().writeValueAsString(cls)
+        DefaultMapper.withNestedPayloadDecoder(::decodeNestedPayload)
+            .writerWithDefaultPrettyPrinter()
+            .writeValueAsString(cls)
 
     override fun generateClassTemplate(): String {
         val fullName = cls.name.replace("$", ".")

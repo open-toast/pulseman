@@ -19,13 +19,27 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.KotlinModule
+import com.toasttab.pulseman.pulsar.handlers.protobuf.NestedPayloadModule
+import com.toasttab.pulseman.pulsar.handlers.protobuf.PayloadDecoder
 
 object DefaultMapper {
-    val mapper = ObjectMapper().apply {
+    /** Base mapper, used where no nested payload decoding is needed. */
+    val mapper = build(decoder = null)
+
+    /**
+     * Builds a mapper that additionally unfolds embedded protobuf payloads (for example a protobuf
+     * `Any`) inline using [decoder]. See [NestedPayloadModule].
+     */
+    fun withNestedPayloadDecoder(decoder: PayloadDecoder): ObjectMapper = build(decoder)
+
+    private fun build(decoder: PayloadDecoder?): ObjectMapper = ObjectMapper().apply {
         enable(SerializationFeature.WRITE_SELF_REFERENCES_AS_NULL)
         disable(SerializationFeature.FAIL_ON_SELF_REFERENCES)
         disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
         registerModule(KotlinModule.Builder().build())
         registerModule(JavaTimeModule())
+        if (decoder != null) {
+            registerModule(NestedPayloadModule(decoder))
+        }
     }
 }

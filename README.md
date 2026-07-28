@@ -24,6 +24,17 @@ Current formats supported for serialization and deserialization of messages:
   compiled with [protoc](https://developers.google.com/protocol-buffers)
 - Text format. Standard character sets are supported, and base64 encoding and decoding of text.
 
+## Nested payload decoding
+
+Some protobuf messages embed another message as a protobuf
+[`Any`](https://protobuf.dev/programming-guides/proto3/#any) (a `typeUrl` plus an opaque byte payload).
+When a received protokt message contains an `Any`, pulseman decodes the payload and displays it inline
+instead of showing the raw bytes, recursing through nested `Any` values.
+
+To use it, import a JAR containing the payload's message class (the same way you import the message class
+you subscribe with) so pulseman can resolve the type named in the `Any`'s `typeUrl`. If the type is not on
+any imported JAR the wrapper falls back to its raw representation, keeping the `typeUrl` visible.
+
 ## Log conversion
 
 Both HEX and base64 byte array representations can be converted to a selected protobuf class.

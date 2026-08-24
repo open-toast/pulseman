@@ -83,6 +83,7 @@ object AppStrings {
     const val FILTER_PULSAR = "Filter Pulsar Jars"
     const val GENERATE = "Generate"
     const val GENERATED_CLASS_NOT_SAME_AS_SELECTED = "Generated class not the same as selected class"
+    const val SCRIPT_RETURNED_NULL = "Script returned null - make sure the last expression in your script is the message object"
     const val GENERATED_CODE_TEMPLATE = "Generated code template"
     const val GENERATED_FILTER_TEMPLATE = "Generated filter template"
     const val GENERATING = "Generating..."

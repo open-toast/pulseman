@@ -18,6 +18,7 @@ package com.toasttab.pulseman.scripting
 import com.toasttab.pulseman.AppStrings.EXCEPTION
 import com.toasttab.pulseman.AppStrings.FAILED_TO_COMPILE_PREDICATE
 import com.toasttab.pulseman.AppStrings.GENERATED_CLASS_NOT_SAME_AS_SELECTED
+import com.toasttab.pulseman.AppStrings.SCRIPT_RETURNED_NULL
 import com.toasttab.pulseman.AppStrings.NO_CLASS_SELECTED
 import com.toasttab.pulseman.AppStrings.SUCCESSFULLY_COMPILED_CLASS
 import com.toasttab.pulseman.AppStrings.SUCCESSFULLY_COMPILED_PREDICATE
@@ -87,9 +88,12 @@ object KotlinScripting {
         setUserFeedback: (String) -> Unit
     ): CompileResult? {
         return try {
-            val engine: ScriptEngine = ScriptEngineManager(jarLoader).getEngineByExtension(KTS_EXTENSION)
+            val engine: ScriptEngine = ScriptEngineManager(KotlinScripting::class.java.classLoader).getEngineByExtension(KTS_EXTENSION)
             val generatedClass = engine.eval(code)
-            if (generatedClass.javaClass.name != classToGenerate.cls.name) {
+            if (generatedClass == null) {
+                setUserFeedback(SCRIPT_RETURNED_NULL)
+                null
+            } else if (generatedClass.javaClass.name != classToGenerate.cls.name) {
                 setUserFeedback(GENERATED_CLASS_NOT_SAME_AS_SELECTED)
                 null
             } else {
@@ -114,7 +118,7 @@ object KotlinScripting {
     ): ((Any) -> Boolean)? {
         return try {
             ThreadUtil.run(jarLoader) {
-                val engine = ScriptEngineManager(jarLoader).getEngineByExtension(KTS_EXTENSION)
+                val engine = ScriptEngineManager(KotlinScripting::class.java.classLoader).getEngineByExtension(KTS_EXTENSION)
                 val wrappedCode = "$FILE_SUPPRESS_WARNINGS\n$code"
                 @Suppress("UNCHECKED_CAST")
                 (engine.eval(wrappedCode) as? Function1<Any, Boolean>)
